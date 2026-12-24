@@ -3,6 +3,8 @@ Defines the `StochasticModel` class, which is used as a base class for all other
 Stochastic classes.
 """
 
+from pathlib import Path
+
 import numpy as np
 
 from rocketpy.exceptions import StochasticTypeError, StochasticValueError
@@ -780,16 +782,16 @@ class StochasticModel:
                     raise StochasticTypeError(
                         "`airfoil` tuples must have a string as the second item"
                     )
-                if isinstance(member[0], list):
+                if isinstance(member[0], (list, np.ndarray)):
                     shape = np.shape(member[0])
                     if len(shape) != 2 or shape[1] != 2:
                         raise StochasticValueError(
                             "`airfoil` tuples must have shape (n,2)"
                         )
-                elif not isinstance(member[0], str) and not callable(member[0]):
+                elif not isinstance(member[0], (str, Path)) and not callable(member[0]):
                     raise StochasticTypeError(
-                        "`airfoil` tuples must have a string or Function as "
-                        "the first item"
+                        "`airfoil` tuples must have an array, a file path or a "
+                        "Function as the first item"
                     )
 
     def dict_generator(self):

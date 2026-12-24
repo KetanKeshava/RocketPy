@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -8,7 +10,7 @@ from rocketpy.rocket.aero_surface import (
     Tail,
     TrapezoidalFins,
 )
-from rocketpy.stochastic import StochasticFreeFormFins
+from rocketpy.stochastic import StochasticFreeFormFins, StochasticTrapezoidalFins
 
 ## NOSE CONE
 
@@ -54,6 +56,37 @@ def test_stochastic_trapezoidal_fins_create_object(stochastic_trapezoidal_fins):
     """
     obj = stochastic_trapezoidal_fins.create_object()
     assert isinstance(obj, TrapezoidalFins)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        np.array([[-5, -0.5], [0, 0], [5, 0.5]]),
+        Path("data/airfoils/e473-10e6-degrees.csv"),
+    ],
+    ids=["ndarray", "path"],
+)
+def test_stochastic_trapezoidal_fins_accept_the_airfoil_sources_of_the_fins(
+    source,
+):
+    """An ndarray and a Path are valid airfoil sources for TrapezoidalFins, so
+    the stochastic model has to accept them and build the same fins."""
+    geometry = {
+        "n": 4,
+        "root_chord": 0.12,
+        "tip_chord": 0.04,
+        "span": 0.1,
+        "rocket_radius": 0.0635,
+    }
+    airfoil = (source, "degrees")
+    fins = TrapezoidalFins(**geometry, airfoil=airfoil)
+
+    stochastic = StochasticTrapezoidalFins(
+        TrapezoidalFins(**geometry), airfoil=[airfoil]
+    )
+    created = stochastic.create_object()
+
+    assert created.clalpha(0.5) == pytest.approx(fins.clalpha(0.5))
 
 
 ## FREE FORM FINS

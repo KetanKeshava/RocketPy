@@ -1,8 +1,10 @@
 """Invalid stochastic inputs raise RocketPy exceptions that are still
 ``AssertionError`` for callers written before they existed."""
 
+from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 import rocketpy
@@ -94,6 +96,13 @@ def test_stochastic_errors_are_the_matching_builtin():
             id="airfoil_one_dimensional",
         ),
         pytest.param(
+            lambda: _model_with_mass()._validate_airfoil(
+                [(np.zeros((2, 3)), "degrees")]
+            ),
+            StochasticValueError,
+            id="airfoil_ndarray_n_by_3",
+        ),
+        pytest.param(
             lambda: _model_with_mass()._validate_airfoil("naca"),
             StochasticTypeError,
             id="airfoil_not_a_list",
@@ -170,11 +179,14 @@ def test_stochastic_model_inputs_raise_the_matching_error(build, error):
         [([[0.0, 0.0], [1.0, 1.0]], "degrees")],
         [("naca0012", "degrees")],
         [(lambda x: x, "degrees")],
+        [(np.array([[0.0, 0.0], [1.0, 1.0]]), "degrees")],
+        [(Path("data/airfoils/e473-10e6-degrees.csv"), "degrees")],
     ],
-    ids=["n_by_2_array", "file_path", "function"],
+    ids=["n_by_2_array", "file_path", "function", "n_by_2_ndarray", "path"],
 )
 def test_airfoil_inputs_that_are_in_shape_are_accepted(airfoil):
-    """A (n, 2) array, a file path and a Function source stay valid."""
+    """A (n, 2) list or ndarray, a file path (str or Path) and a Function
+    source stay valid."""
     _model_with_mass()._validate_airfoil(airfoil)
 
 
